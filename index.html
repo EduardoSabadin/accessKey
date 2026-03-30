@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chave de Acesso NFe - Parser</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f7f7f7;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 40px auto;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px #0001;
+      padding: 32px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 0;
+      justify-content: flex-end;
+    }
+
+    .field-group label {
+      font-size: 0.95em;
+      color: #555;
+      margin-bottom: 4px;
+    }
+
+    .field-group input {
+      font-size: 1.1em;
+      padding: 8px;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+    }
+
+    .info {
+      font-size: 0.95em;
+      color: #0077aa;
+      margin-bottom: 12px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    .row.all-inline {
+      flex-wrap: wrap;
+    }
+
+    .row .field-group {
+      margin-bottom: 0;
+      flex: unset;
+    }
+
+    .fg-small input {
+      width: 2.5em;
+      min-width: 0;
+    }
+
+    .fg-cnpj input {
+      width: 8.5em;
+      min-width: 0;
+    }
+
+    .fg-numero input {
+      width: 5.5em;
+      min-width: 0;
+    }
+
+    .fg-tpemis input {
+      width: 2em;
+      min-width: 0;
+    }
+
+    .fg-codigo input {
+      width: 4.5em;
+      min-width: 0;
+    }
+
+    .fg-dv input {
+      width: 2em;
+      min-width: 0;
+    }
+
+    button {
+      background: #0077aa;
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 4px;
+      font-size: 1em;
+      cursor: pointer;
+      margin-top: 18px;
+    }
+
+    button:active {
+      background: #005f88;
+    }
+
+    .copied {
+      color: #0a0;
+      font-size: 0.95em;
+      margin-left: 10px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>Chave de Acesso NFe</h1>
+    <div class="info">Cole a chave de acesso (Ctrl+V) em qualquer lugar da página.</div>
+    <form id="nfe-form" autocomplete="off">
+      <div class="row">
+        <div class="field-group" style="align-items: flex-end; min-width: 50px;">
+          <label for="cUF" style="margin-bottom:2px;">UF</label>
+          <input id="cUF" maxlength="2" style="width:2ch;" />
+        </div>
+        <div class="field-group"><label for="ano">Ano</label><input id="ano" maxlength="2" style="width:2ch;" /></div>
+        <div class="field-group"><label for="mes">Mês</label><input id="mes" maxlength="2" style="width:2ch;" /></div>
+        <div class="field-group"><label for="cnpj">CNPJ Emitente</label><input id="cnpj" maxlength="14" style="width:10ch;" /></div>
+        <div class="field-group"><label for="modelo">Modelo</label><input id="modelo" maxlength="2" style="width:2ch;" /></div>
+        <div class="field-group"><label for="serie">Série</label><input id="serie" maxlength="3" style="width:3ch;" /></div>
+        <div class="field-group"><label for="numero">Número</label><input id="numero" maxlength="9" style="width:7ch;" /></div>
+        <div class="field-group"><label for="tpEmis">Tipo Emissão</label><input id="tpEmis" maxlength="1" style="width:1.5ch;" /></div>
+        <div class="field-group"><label for="codigo">Código Numérico</label><input id="codigo" maxlength="8" style="width:6ch;" /></div>
+        <div class="field-group"><label for="dv">Dígito Verificador</label><input id="dv" maxlength="1" readonly style="background:#eee;width:1.5ch;" /></div>
+      </div>
+      <div id="uf-nome" class="info" style="margin: 8px 0 0 0;"></div>
+      <div style="margin-top: 16px; display: flex; align-items: center;">
+        <button type="button" id="copy-btn">Copiar Chave de Acesso</button>
+        <span id="copied-msg" class="copied" style="display:none;">Copiado!</span>
+      </div>
+  </form>
+  </div>
+  <script>
+    // UF codes to state names
+    const ufMap = {
+      '11': 'RO - Rondônia', '12': 'AC - Acre', '13': 'AM - Amazonas', '14': 'RR - Roraima',
+      '15': 'PA - Pará', '16': 'AP - Amapá', '17': 'TO - Tocantins', '21': 'MA - Maranhão',
+      '22': 'PI - Piauí', '23': 'CE - Ceará', '24': 'RN - Rio Grande do Norte', '25': 'PB - Paraíba',
+      '26': 'PE - Pernambuco', '27': 'AL - Alagoas', '28': 'SE - Sergipe', '29': 'BA - Bahia',
+      '31': 'MG - Minas Gerais', '32': 'ES - Espírito Santo', '33': 'RJ - Rio de Janeiro',
+      '35': 'SP - São Paulo', '41': 'PR - Paraná', '42': 'SC - Santa Catarina', '43': 'RS - Rio Grande do Sul',
+      '50': 'MS - Mato Grosso do Sul', '51': 'MT - Mato Grosso', '52': 'GO - Goiás', '53': 'DF - Distrito Federal'
+    };
+
+    function parseChave(chave) {
+      // Remove tudo que não for dígito
+      chave = (chave || '').replace(/\D/g, '');
+      if (chave.length !== 44) return null;
+      return {
+        cUF: chave.slice(0, 2),
+        ano: chave.slice(2, 4),
+        mes: chave.slice(4, 6),
+        cnpj: chave.slice(6, 20),
+        modelo: chave.slice(20, 22),
+        serie: chave.slice(22, 25),
+        numero: chave.slice(25, 34),
+        tpEmis: chave.slice(34, 35),
+        codigo: chave.slice(35, 43),
+        dv: chave.slice(43, 44)
+      };
+    }
+
+    function montarChave(campos) {
+      return campos.cUF.padStart(2, '0') +
+        campos.ano.padStart(2, '0') +
+        campos.mes.padStart(2, '0') +
+        campos.cnpj.padStart(14, '0') +
+        campos.modelo.padStart(2, '0') +
+        campos.serie.padStart(3, '0') +
+        campos.numero.padStart(9, '0') +
+        campos.tpEmis.padStart(1, '0') +
+        campos.codigo.padStart(8, '0');
+    }
+
+    // Cálculo do dígito verificador (módulo 11)
+    function calcularDV(chave43) {
+      let pesos = [4, 3, 2, 9, 8, 7, 6, 5];
+      let soma = 0;
+      for (let i = 0; i < 43; i++) {
+        soma += parseInt(chave43[i]) * pesos[i % 8];
+      }
+      let resto = soma % 11;
+      let dv = 11 - resto;
+      if (dv === 0 || dv > 9) dv = 0;
+      return dv.toString();
+    }
+
+    function atualizarUFInfo() {
+      const uf = document.getElementById('cUF').value;
+      document.getElementById('uf-nome').textContent = ufMap[uf] || '';
+    }
+
+    function atualizarDV() {
+      const campos = obterCampos();
+      const chave43 = montarChave(campos);
+      if (chave43.length === 43 && /^\d{43}$/.test(chave43)) {
+        document.getElementById('dv').value = calcularDV(chave43);
+      } else {
+        document.getElementById('dv').value = '';
+      }
+    }
+
+    function obterCampos() {
+      return {
+        cUF: document.getElementById('cUF').value,
+        ano: document.getElementById('ano').value,
+        mes: document.getElementById('mes').value,
+        cnpj: document.getElementById('cnpj').value,
+        modelo: document.getElementById('modelo').value,
+        serie: document.getElementById('serie').value,
+        numero: document.getElementById('numero').value,
+        tpEmis: document.getElementById('tpEmis').value,
+        codigo: document.getElementById('codigo').value
+      };
+    }
+
+    function preencherCampos(campos) {
+      document.getElementById('cUF').value = campos.cUF;
+      document.getElementById('ano').value = campos.ano;
+      document.getElementById('mes').value = campos.mes;
+      document.getElementById('cnpj').value = campos.cnpj;
+      document.getElementById('modelo').value = campos.modelo;
+      document.getElementById('serie').value = campos.serie;
+      document.getElementById('numero').value = campos.numero;
+      document.getElementById('tpEmis').value = campos.tpEmis;
+      document.getElementById('codigo').value = campos.codigo;
+      atualizarUFInfo();
+      atualizarDV();
+    }
+
+    // Eventos para recalcular DV e mostrar UF
+    [
+      'cUF', 'ano', 'mes', 'cnpj', 'modelo', 'serie', 'numero', 'tpEmis', 'codigo'
+    ].forEach(id => {
+      document.getElementById(id).addEventListener('input', function () {
+        if (id === 'cUF') atualizarUFInfo();
+        atualizarDV();
+      });
+    });
+
+    // Evento de colar (Ctrl+V)
+    document.addEventListener('paste', function (e) {
+      let texto = (e.clipboardData || window.clipboardData).getData('text');
+      let campos = parseChave(texto);
+      if (campos) {
+        preencherCampos(campos);
+        e.preventDefault();
+      }
+    });
+
+    // Botão copiar
+    document.getElementById('copy-btn').addEventListener('click', function () {
+      const campos = obterCampos();
+      const chave = montarChave(campos) + document.getElementById('dv').value;
+      navigator.clipboard.writeText(chave).then(() => {
+        document.getElementById('copied-msg').style.display = 'inline';
+        setTimeout(() => {
+          document.getElementById('copied-msg').style.display = 'none';
+        }, 1200);
+      });
+    });
+  </script>
+</body>
+
+</html>
